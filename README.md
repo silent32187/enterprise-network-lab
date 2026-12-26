@@ -108,3 +108,22 @@ interface Vlan60
 ## Open the lab
 
 Open `enterprise-network-lab.pkt` in Cisco Packet Tracer. All passwords in the file are lab-only values.
+
+
+### Known issue: ACLs must be applied again after opening
+
+Packet Tracer 9.0.0 does not save `ip access-group` on VLAN interfaces. The command works when it is entered, but it never appears in `show running-config`, so it is lost when the file is reopened. The access lists themselves are saved.
+
+After opening the lab, enter this on CORE1:
+
+```
+enable
+configure terminal
+interface vlan 50
+ ip access-group GUEST-BLOCK in
+interface vlan 60
+ ip access-group CCTV-ONLY-IT out
+end
+```
+
+To check it, ping `10.10.20.12` from PHONE GUEST. The ping should be blocked.
