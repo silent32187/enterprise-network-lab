@@ -1,6 +1,6 @@
 # Enterprise Network Lab (Cisco Packet Tracer)
 
-A simulated company network with separate departments, guest Wi-Fi and CCTV. Each security rule was tested before and after it was applied.
+A simulated company network with separate departments, guest Wi-Fi, CCTV and a separate network for managing the switches. Each security rule was tested before and after it was applied.
 
 ![Topology](screenshots/topology.png)
 
@@ -23,6 +23,9 @@ A simulated company network with separate departments, guest Wi-Fi and CCTV. Eac
 | 30 | SALES | 10.10.30.0/24 | 10.10.30.2 |
 | 50 | GUEST | 10.10.50.0/24 | 10.10.50.2 |
 | 60 | CCTV | 10.10.60.0/24 | 10.10.60.2 |
+| 99 | MANAGEMENT | 10.10.99.0/24 | 10.10.99.2 |
+
+Switch addresses in VLAN 99: ACC1 is `10.10.99.11` and ACC2 is `10.10.99.12`.
 
 ## 1. VLANs and inter-VLAN routing
 
@@ -38,7 +41,7 @@ Each department has its own VLAN. Before routing was added, PCs in different VLA
 
 ## 2. SSH management on ACC1
 
-ACC1 is managed over SSH only, with a local user and a 2048-bit RSA key. Its management IP is in the IT VLAN.
+ACC1 is managed over SSH only, with a local user and a 2048-bit RSA key. Its management IP was first in the IT VLAN, as shown here, and was later moved to VLAN 99 (section 6).
 
 ![SSH from IT](screenshots/03-ssh-from-it.png)
 
@@ -53,6 +56,8 @@ interface GigabitEthernet1/0/2
  switchport mode trunk
  switchport trunk allowed vlan 30,50
 ```
+
+VLAN 99 was added to this list later, so ACC2 can be managed (section 6).
 
 | | |
 |---|---|
@@ -104,6 +109,37 @@ interface Vlan60
 | After: guest blocked | ![Guest blocked](screenshots/24-guest-cctv-blocked-after-acl.png) |
 | After: Sales blocked | ![Sales blocked](screenshots/25-sales-cctv-blocked-after-acl.png) |
 | After: IT still allowed | ![IT allowed](screenshots/26-it-cctv-allowed-after-acl.png) |
+
+## 6. Switch login for IT only
+
+**Problem:** a Sales PC could open the login of ACC1 over SSH. CORE1 and ACC2 had no SSH and no enable password.
+
+**Fix:** SSH version 2 with local users and an enable secret on all three switches, and a standard ACL on the login lines. The ACL is on the VTY lines instead of a VLAN interface, so it only filters logins, on every IP address the switch has.
+
+```
+ip access-list standard ONLY-IT
+ permit 10.10.20.0 0.0.0.255
+!
+line vty 0 15
+ access-class ONLY-IT in
+ login local
+ transport input ssh
+```
+
+CORE1 is stricter and only permits PC IT (`10.10.20.12`).
+
+ACC1 and ACC2 have their management IP in VLAN 99, which has no PCs in it. Each one uses CORE1 (`10.10.99.2`) as its default gateway, so IT can reach it from another VLAN. The trunk to ACC2 now allows VLANs 30, 50 and 99.
+
+| | |
+|---|---|
+| Before: Sales logs in to ACC1 | ![Before](screenshots/28-sales-ssh-to-acc1-before-acl.png) |
+| After: Admin is refused by ACC1 | ![Admin refused](screenshots/29-admin-ssh-refused-after-acl.png) |
+| After: Sales is refused by ACC1 and ACC2 | ![Sales refused](screenshots/41-sales-ssh-refused-on-both.png) |
+| PC IT logs in to CORE1 | ![IT to CORE1](screenshots/33-it-ssh-to-core1.png) |
+| PC IT 2 is refused by CORE1 | ![IT 2 refused](screenshots/34-it2-ssh-to-core1-refused.png) |
+| VLAN 99 allowed on the trunk to ACC2 | ![Trunk](screenshots/35-core1-trunk-vlan99.png) |
+| PC IT logs in to ACC2 in VLAN 99 | ![IT to ACC2](screenshots/37-it-ssh-to-acc2.png) |
+| ACC1 in VLAN 99: refused from ACC2, allowed from PC IT | ![IT to ACC1](screenshots/40-it-ssh-to-acc1-vlan99.png) |
 
 ## Open the lab
 
