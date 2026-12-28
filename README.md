@@ -188,14 +188,19 @@ switchport trunk native vlan 999
 
 ## Open the lab
 
-Open `enterprise-network-lab.pkt` in Cisco Packet Tracer. All passwords in the file are lab-only values.
+Open `enterprise-network-lab.pkt` in Cisco Packet Tracer. The switches ask for these passwords. They are simple, lab-only values and are not used anywhere else.
+
+| Login on CORE1, ACC1 and ACC2 | Username | Password |
+|---|---|---|
+| `enable` | none | `123456` |
+| SSH, from PC IT | `admin` | `123456` |
 
 
 ### Known issue: ACLs must be applied again after opening
 
 Packet Tracer 9.0.0 does not save `ip access-group` on VLAN interfaces. The command works when it is entered, but it never appears in `show running-config`, so it is lost when the file is reopened. The access lists themselves are saved.
 
-After opening the lab, enter this on CORE1:
+After opening the lab, enter this on CORE1. The password for `enable` is in the table above.
 
 ```
 enable
