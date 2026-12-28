@@ -24,6 +24,7 @@ A simulated company network with separate departments, guest Wi-Fi, CCTV and a s
 | 50 | GUEST | 10.10.50.0/24 | 10.10.50.2 |
 | 60 | CCTV | 10.10.60.0/24 | 10.10.60.2 |
 | 99 | MANAGEMENT | 10.10.99.0/24 | 10.10.99.2 |
+| 999 | UNUSED | none | none |
 
 Switch addresses in VLAN 99: ACC1 is `10.10.99.11` and ACC2 is `10.10.99.12`.
 
@@ -140,6 +141,50 @@ ACC1 and ACC2 have their management IP in VLAN 99, which has no PCs in it. Each 
 | VLAN 99 allowed on the trunk to ACC2 | ![Trunk](screenshots/35-core1-trunk-vlan99.png) |
 | PC IT logs in to ACC2 in VLAN 99 | ![IT to ACC2](screenshots/37-it-ssh-to-acc2.png) |
 | ACC1 in VLAN 99: refused from ACC2, allowed from PC IT | ![IT to ACC1](screenshots/40-it-ssh-to-acc1-vlan99.png) |
+
+## 7. Locked switch ports
+
+**Problem:** the empty ports on ACC1 and ACC2 were on, so anyone could plug in a device. The used ports accepted any device too: a visitor laptop on the Sales cable reached the Admin PC.
+
+**Fix:** all 42 empty ports are shut down (20 on ACC1, 22 on ACC2). The ports with a PC, server or camera use port security: each one learns the MAC address of its device and shuts down if another device is connected.
+
+```
+interface range FastEthernet0/1 - 5
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+ switchport port-security
+```
+
+The guest access point port does not use port security, because many phones connect through it. Port security does not stop someone who copies the MAC address of an allowed device.
+
+| | |
+|---|---|
+| Before: empty ports on ACC1 are on | ![ACC1 before](screenshots/42-acc1-empty-ports-before.png) |
+| After: empty ports on ACC1 are disabled | ![ACC1 after](screenshots/43-acc1-empty-ports-disabled.png) |
+| After: empty ports on ACC2 are disabled | ![ACC2 after](screenshots/45-acc2-empty-ports-disabled.png) |
+| Before: the visitor laptop on the Sales port reaches Admin | ![Visitor gets in](screenshots/46-visitor-gets-in-before-port-security.png) |
+| ACC2 learns the MAC address of PC SALES | ![Learned MAC](screenshots/47-acc2-port-security-learned-sales.png) |
+| After: the same laptop is blocked and the port goes down | ![Visitor blocked](screenshots/48-visitor-blocked-port-red.png) |
+| ACC2 logs the MAC address of the visitor laptop | ![Violation log](screenshots/49-acc2-violation-log.png) |
+| The port is in secure-shutdown | ![Secure shutdown](screenshots/50-acc2-port-secure-shutdown.png) |
+| The port is opened again with `shutdown` and `no shutdown` | ![Port reopened](screenshots/51-acc2-port-reopened.png) |
+| PC SALES works again | ![Sales works](screenshots/52-sales-works-after-port-reopened.png) |
+| All five used ports on ACC1 are protected | ![ACC1 port security](screenshots/53-acc1-port-security-all-ports.png) |
+
+### Native VLAN
+
+Untagged traffic on the trunks went to VLAN 1, the default. The native VLAN is now 999 on both ends of both trunks. No device uses VLAN 999 and it has no gateway.
+
+```
+switchport trunk native vlan 999
+```
+
+| | |
+|---|---|
+| The mismatch warning stops when both ends match | ![Mismatch fixed](screenshots/54-core1-native-vlan-fixed.png) |
+| Both trunks use native VLAN 999 | ![Trunks](screenshots/55-core1-trunks-native-999.png) |
+| Sales still reaches Admin across both trunks | ![Sales ping](screenshots/56-sales-works-after-native-vlan.png) |
 
 ## Open the lab
 
