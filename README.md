@@ -186,6 +186,47 @@ switchport trunk native vlan 999
 | Both trunks use native VLAN 999 | ![Trunks](screenshots/55-core1-trunks-native-999.png) |
 | Sales still reaches Admin across both trunks | ![Sales ping](screenshots/56-sales-works-after-native-vlan.png) |
 
+## 8. DHCP
+
+**Problem:** the IP address, mask and gateway of every PC were typed in by hand, which is slow and can lead to mistakes or duplicate addresses.
+
+**Fix:** CORE1 is now the DHCP server for the Admin, IT, Sales and Guest VLANs, with one pool for each. CORE1 already has an address in every VLAN, so it picks the pool that matches the VLAN the request came from.
+
+```
+ip dhcp excluded-address 10.10.30.1 10.10.30.10
+!
+ip dhcp pool SALES
+ network 10.10.30.0 255.255.255.0
+ default-router 10.10.30.2
+```
+
+The other pools use the same commands with their own network. The first 10 addresses of each network are reserved.
+
+PC IT keeps its fixed address, because CORE1 only accepts SSH from `10.10.20.12` (section 6). That address is excluded from the IT pool, so no other device can get it. The switches and the CCTV devices are not in a pool either.
+
+```
+ip dhcp excluded-address 10.10.20.12
+```
+
+| | |
+|---|---|
+| Before: the address of PC SALES is typed in | ![Static](screenshots/57-sales-static-before-dhcp.png) |
+| The Sales pool on CORE1 | ![Sales pool](screenshots/58-core1-dhcp-pool-sales.png) |
+| After: PC SALES gets its address from CORE1 | ![Sales address](screenshots/59-sales-dhcp-address.png) |
+| The gateway comes from CORE1 too | ![Sales gateway](screenshots/60-sales-dhcp-gateway.png) |
+| CORE1 lists the address and the MAC address of PC SALES | ![Sales binding](screenshots/61-core1-dhcp-binding-sales.png) |
+| Sales still reaches IT | ![Sales ping](screenshots/62-sales-dhcp-ping-it.png) |
+| The Admin pool | ![Admin pool](screenshots/63-core1-dhcp-pool-admin.png) |
+| PC ADMIN gets its address | ![Admin address](screenshots/64-admin-dhcp-address.png) |
+| PC ADMIN gets its gateway | ![Admin gateway](screenshots/65-admin-dhcp-gateway.png) |
+| The IT pool, without the address of PC IT | ![IT pool](screenshots/66-core1-dhcp-pool-it.png) |
+| PC IT 2 gets its address | ![IT 2 address](screenshots/67-it2-dhcp-address.png) |
+| PC IT 2 gets its gateway | ![IT 2 gateway](screenshots/68-it2-dhcp-gateway.png) |
+| The Guest pool, with the ACLs applied again | ![Guest pool](screenshots/69-core1-dhcp-pool-guest.png) |
+| PHONE GUEST gets its address over Wi-Fi | ![Phone address](screenshots/70-guest-phone-dhcp-address.png) |
+| All four devices on CORE1 | ![All bindings](screenshots/71-core1-dhcp-binding-all.png) |
+| The guest is still blocked from IT | ![Guest blocked](screenshots/72-guest-dhcp-still-blocked.png) |
+
 ## Open the lab
 
 Open `enterprise-network-lab.pkt` in Cisco Packet Tracer. The switches ask for these passwords. They are simple, lab-only values and are not used anywhere else.
